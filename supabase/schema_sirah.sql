@@ -479,7 +479,7 @@ ALTER TABLE public.tadarus_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pengumuman ENABLE ROW LEVEL SECURITY;
 
 -- Izin akses Data API untuk role authenticated (tetap dibatasi ketat oleh RLS di bawah)
-GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT USAGE ON SCHEMA public TO authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
   public.kelas,
   public.profiles,
@@ -490,6 +490,16 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
   public.tadarus_logs,
   public.pengumuman
 TO authenticated;
+GRANT ALL ON TABLE
+  public.kelas,
+  public.profiles,
+  public.app_settings,
+  public.ibadah_master,
+  public.ibadah_logs,
+  public.kultum_logs,
+  public.tadarus_logs,
+  public.pengumuman
+TO service_role;
 
 -- POLICIES: kelas
 DROP POLICY IF EXISTS "kelas_select_authenticated" ON public.kelas;

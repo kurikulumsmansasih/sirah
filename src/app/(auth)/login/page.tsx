@@ -78,7 +78,6 @@ export default function LoginPage() {
               className="h-full w-full object-contain"
             />
           </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-white">SIRAH</h1>
           <p className="mt-0.5 text-xs font-semibold tracking-wide text-emerald-300">
             SISTEM IBADAH RAMADHAN &amp; AMALIYAH HARIAN
           </p>
