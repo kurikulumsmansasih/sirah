@@ -80,7 +80,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-white">SIRAH</h1>
           <p className="mt-0.5 text-xs font-semibold tracking-wide text-emerald-300">
-            Sistem Ibadah Ramadhan dan Amaliyah Harian
+            SISTEM IBADAH RAMADHAN &amp; AMALIYAH HARIAN
           </p>
         </div>
 
@@ -89,7 +89,7 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="identifier"
-              className="mb-1.5 block text-[11px] font-bold tracking-wider text-emerald-300 uppercase"
+              className="mb-1.5 block text-xs font-bold tracking-wide text-emerald-300"
             >
               Username
             </label>
@@ -113,7 +113,7 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="password"
-              className="mb-1.5 block text-[11px] font-bold tracking-wider text-emerald-300 uppercase"
+              className="mb-1.5 block text-xs font-bold tracking-wide text-emerald-300"
             >
               Password
             </label>
