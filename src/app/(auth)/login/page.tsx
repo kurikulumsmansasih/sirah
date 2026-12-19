@@ -78,8 +78,8 @@ export default function LoginPage() {
               className="h-full w-full object-contain"
             />
           </div>
-          <p className="mt-0.5 text-xs font-semibold tracking-wide text-emerald-300">
-            SISTEM IBADAH RAMADHAN &amp; AMALIYAH HARIAN
+          <p className="mt-0.5 text-[11px] font-semibold tracking-wide text-emerald-300">
+            Sistem Ibadah Ramadhan &amp; Amaliyah Harian
           </p>
           <p className="mt-1 text-sm font-bold tracking-wide text-white">
             SMA NEGERI 1 SUMBERASIH
