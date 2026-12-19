@@ -316,6 +316,7 @@ export function AppShell({
         {/* Mobile Bottom Navigation untuk Siswa */}
         {mobileBottomItems.length > 0 && (
           <nav
+            suppressHydrationWarning
             aria-label="Navigasi cepat siswa"
             className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden"
           >
