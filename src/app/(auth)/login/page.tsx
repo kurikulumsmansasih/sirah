@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Building2, User, Lock, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
+import { User, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { StatusModal } from '@/components/ui/Modal';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 
@@ -66,14 +66,6 @@ export default function LoginPage() {
       </div>
 
       <div className="relative z-10 w-full max-w-md rounded-3xl border border-emerald-400/20 bg-slate-900/75 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
-        {/* Badge Ramadan Kareem */}
-        <div className="mb-5 flex items-center justify-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
-            <Sparkles className="h-3.5 w-3.5" />
-            Ramadhan Kareem
-          </span>
-        </div>
-
         {/* Logo & Identitas */}
         <div className="text-center">
           <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-white p-2 shadow-lg ring-2 ring-emerald-400/30">
@@ -90,30 +82,16 @@ export default function LoginPage() {
           <p className="mt-0.5 text-xs font-semibold tracking-wide text-emerald-300">
             Sistem Ibadah Ramadhan dan Amaliyah Harian
           </p>
-          <p className="mt-1.5 text-xs italic text-slate-300">
-            &ldquo;Mencatat Jejak Kebaikan, Membangun Kebiasaan Ramadhan.&rdquo;
-          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          {/* Identitas Sekolah */}
-          <div>
-            <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-emerald-300 uppercase">
-              Sekolah
-            </label>
-            <div className="flex items-center gap-2.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2.5 text-sm font-medium text-slate-200">
-              <Building2 className="h-4 w-4 shrink-0 text-[#10B981]" />
-              <span>SMA Negeri 1 Sumberasih</span>
-            </div>
-          </div>
-
-          {/* Input NIS / NIP / Email */}
+          {/* Input Username */}
           <div>
             <label
               htmlFor="identifier"
               className="mb-1.5 block text-[11px] font-bold tracking-wider text-emerald-300 uppercase"
             >
-              Username (NIS / NIP / Admin) atau Email
+              Username
             </label>
             <div className="relative flex items-center">
               <User className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
@@ -125,7 +103,7 @@ export default function LoginPage() {
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="Masukkan NIS, NIP, atau username"
+                placeholder="Masukkan Username"
                 className="w-full rounded-xl border border-slate-700 bg-slate-800/90 py-2.5 pr-3.5 pl-10 text-sm text-white placeholder-slate-400 transition focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 focus:outline-none"
               />
             </div>
