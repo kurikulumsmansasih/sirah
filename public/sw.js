@@ -1,7 +1,8 @@
-const CACHE_NAME = 'sirah-shell-v2';
+const CACHE_NAME = 'sirah-shell-v3';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo-sirah.png',
+  '/bg-login.webp',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/icon-maskable-512x512.png',
@@ -53,6 +54,7 @@ function isCacheableStaticRequest(request) {
     url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/icons/') ||
     url.pathname === '/logo-sirah.png' ||
+    url.pathname === '/bg-login.webp' ||
     url.pathname === '/manifest.json'
   );
 }

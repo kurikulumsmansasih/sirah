@@ -56,10 +56,23 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#022C22] via-[#064E3B] to-[#0F172A] px-4 py-8">
+      {/* Background gambar terkompresi WebP */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <Image
+          src="/bg-login.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center opacity-85"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#022C22]/55 via-[#064E3B]/35 to-[#0F172A]/65" />
+      </div>
+
       {/* Ornamen latar Ramadhan */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden opacity-25"
+        className="pointer-events-none absolute inset-0 overflow-hidden opacity-20"
       >
         <div className="absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#10B981] blur-3xl" />
         <div className="absolute right-0 bottom-0 h-96 w-96 rounded-full bg-[#D97706] blur-3xl" />
