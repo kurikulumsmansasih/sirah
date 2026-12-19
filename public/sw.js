@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sirah-shell-v1';
+const CACHE_NAME = 'sirah-shell-v2';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo-sirah.png',
@@ -57,16 +57,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const url = new URL(event.request.url);
+  const isImmutableNextAsset = url.pathname.startsWith('/_next/static/');
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
+      const networkFetch = fetch(event.request).then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
       });
+
+      if (cached) {
+        if (!isImmutableNextAsset) {
+          event.waitUntil(networkFetch.catch(() => undefined));
+        }
+        return cached;
+      }
+
+      return networkFetch;
     })
   );
 });
