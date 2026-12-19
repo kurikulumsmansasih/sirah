@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Users, School, Star, Activity, Trophy } from 'lucide-react';
+import { Users, School, Star, Activity, Trophy, AlertTriangle, ClipboardCheck, TrendingUp } from 'lucide-react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -16,6 +16,13 @@ import {
 import { PrayerTimesWidget } from '@/components/prayer/PrayerTimesWidget';
 import type { LeaderboardEntry, PrayerSchedule } from '@/types/database';
 
+interface ClassParticipationSummary {
+  namaKelas: string;
+  rate: number;
+  activeCount: number;
+  totalCount: number;
+}
+
 interface AdminDashboardClientProps {
   schedule: PrayerSchedule;
   totalActiveStudents: number;
@@ -23,6 +30,9 @@ interface AdminDashboardClientProps {
   totalSchoolPoints: number;
   participationRate: number;
   reportedTodayCount: number;
+  pendingKultumCount: number;
+  lowestClass: ClassParticipationSummary | null;
+  highestClass: ClassParticipationSummary | null;
   dailyTrend: Array<{ tanggal: string; siswaAktif: number }>;
   gradeChartData: Array<{ tingkat: string; totalSiswa: number; totalPoin: number }>;
   top10: LeaderboardEntry[];
@@ -35,6 +45,9 @@ export function AdminDashboardClient({
   totalSchoolPoints,
   participationRate,
   reportedTodayCount,
+  pendingKultumCount,
+  lowestClass,
+  highestClass,
   dailyTrend,
   gradeChartData,
   top10,
@@ -80,6 +93,89 @@ export function AdminDashboardClient({
           <p className="mt-0.5 text-[11px] text-orange-100">
             {reportedTodayCount} siswa melapor
           </p>
+        </div>
+      </div>
+
+      {/* Peringatan & Sorotan Cepat */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3.5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <ClipboardCheck className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold text-amber-800">
+                Antrean Verifikasi Kultum
+              </p>
+              <p className="text-sm font-extrabold text-amber-950">
+                {pendingKultumCount} jurnal menunggu
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/admin/laporan"
+            className="text-xs font-bold text-amber-700 hover:underline"
+          >
+            Laporan
+          </Link>
+        </div>
+
+        <div className="flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50/80 px-4 py-3.5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+              <AlertTriangle className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold text-rose-800">
+                Partisipasi Terendah Hari Ini
+              </p>
+              <p className="text-sm font-extrabold text-rose-950">
+                {lowestClass
+                  ? `${lowestClass.namaKelas} (${lowestClass.rate}%)`
+                  : 'Belum ada data'}
+              </p>
+              {lowestClass && (
+                <p className="text-[10px] text-rose-700">
+                  {lowestClass.activeCount}/{lowestClass.totalCount} siswa melapor
+                </p>
+              )}
+            </div>
+          </div>
+          <Link
+            href="/admin/kelas"
+            className="text-xs font-bold text-rose-700 hover:underline"
+          >
+            Kelas
+          </Link>
+        </div>
+
+        <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3.5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-[#065F46]">
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold text-emerald-800">
+                Partisipasi Tertinggi Hari Ini
+              </p>
+              <p className="text-sm font-extrabold text-emerald-950">
+                {highestClass
+                  ? `${highestClass.namaKelas} (${highestClass.rate}%)`
+                  : 'Belum ada data'}
+              </p>
+              {highestClass && (
+                <p className="text-[10px] text-emerald-700">
+                  {highestClass.activeCount}/{highestClass.totalCount} siswa melapor
+                </p>
+              )}
+            </div>
+          </div>
+          <Link
+            href="/admin/ranking"
+            className="text-xs font-bold text-[#065F46] hover:underline"
+          >
+            Ranking
+          </Link>
         </div>
       </div>
 

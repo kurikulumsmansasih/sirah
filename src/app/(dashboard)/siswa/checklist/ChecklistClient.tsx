@@ -8,6 +8,8 @@ import {
   Info,
   HeartHandshake,
   Clock,
+  CheckCircle2,
+  Loader2,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { validatePrayerTimeWindow } from '@/lib/prayer/validation';
@@ -41,6 +43,7 @@ export function ChecklistClient({
   const [selectedDate, setSelectedDate] = useState(todayWib);
   const [logs, setLogs] = useState<IbadahLogRow[]>(initialLogs);
   const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'dirty' | 'saving' | 'saved' | 'error'>('idle');
   const [modalState, setModalState] = useState<{
     open: boolean;
     variant: 'success' | 'error';
@@ -91,6 +94,7 @@ export function ChecklistClient({
     setDraft(buildDraftForDate(newDate, logs));
     const withNote = logs.find((l) => l.tanggal === newDate && l.catatan);
     setSharedNote(withNote?.catatan ?? '');
+    setSaveStatus('idle');
   };
 
   const toggleCompleted = (item: IbadahMasterRow) => {
@@ -124,6 +128,7 @@ export function ChecklistClient({
         is_udzur: nextCompleted ? false : current.is_udzur,
       },
     }));
+    setSaveStatus('dirty');
   };
 
   const toggleUdzur = (item: IbadahMasterRow) => {
@@ -139,6 +144,7 @@ export function ChecklistClient({
         is_completed: nextUdzur ? false : current.is_completed,
       },
     }));
+    setSaveStatus('dirty');
   };
 
   const estimatedDailyPoints = useMemo(() => {
@@ -185,6 +191,8 @@ export function ChecklistClient({
     }
 
     setSaving(true);
+    setSaveStatus('saving');
+    const previousLogs = logs;
     try {
       const supabase = createClient();
 
@@ -210,25 +218,68 @@ export function ChecklistClient({
         });
 
       if (toUpsert.length > 0) {
-        const { error } = await supabase
+        // Optimistic update agar UI langsung terasa instan
+        const nowIso = new Date().toISOString();
+        setLogs((prev) => {
+          const next = [...prev];
+          for (const item of toUpsert) {
+            const idx = next.findIndex(
+              (l) => l.tanggal === item.tanggal && l.ibadah_id === item.ibadah_id
+            );
+            const master = ibadahMaster.find((m) => m.id === item.ibadah_id);
+            const optimisticPoin = item.is_completed && !item.is_udzur ? (master?.poin ?? 0) : 0;
+            if (idx >= 0) {
+              next[idx] = {
+                ...next[idx],
+                is_completed: item.is_completed,
+                is_udzur: item.is_udzur,
+                catatan: item.catatan,
+                poin_earned: optimisticPoin,
+                updated_at: nowIso,
+              };
+            } else {
+              next.unshift({
+                id: `temp-${item.ibadah_id}-${item.tanggal}`,
+                user_id: userId,
+                ibadah_id: item.ibadah_id,
+                tanggal: item.tanggal,
+                is_completed: item.is_completed,
+                is_udzur: item.is_udzur,
+                catatan: item.catatan,
+                poin_earned: optimisticPoin,
+                created_at: nowIso,
+                updated_at: nowIso,
+              });
+            }
+          }
+          return next;
+        });
+
+        const { data: upsertedRows, error } = await supabase
           .from('ibadah_logs')
-          .upsert(toUpsert, { onConflict: 'user_id,ibadah_id,tanggal' });
+          .upsert(toUpsert, { onConflict: 'user_id,ibadah_id,tanggal' })
+          .select('*');
 
         if (error) {
           throw error;
         }
+
+        if (upsertedRows) {
+          const persisted = upsertedRows as IbadahLogRow[];
+          setLogs((prev) => {
+            const remaining = prev.filter(
+              (l) =>
+                !(
+                  l.tanggal === selectedDate &&
+                  persisted.some((p) => p.ibadah_id === l.ibadah_id)
+                )
+            );
+            return [...persisted, ...remaining];
+          });
+        }
       }
 
-      const { data: refreshed } = await supabase
-        .from('ibadah_logs')
-        .select('*')
-        .eq('user_id', userId)
-        .order('tanggal', { ascending: false });
-
-      if (refreshed) {
-        setLogs(refreshed as IbadahLogRow[]);
-      }
-
+      setSaveStatus('saved');
       setModalState({
         open: true,
         variant: 'success',
@@ -236,6 +287,8 @@ export function ChecklistClient({
         message: 'Checklist ibadah harian berhasil disimpan.',
       });
     } catch (err) {
+      setLogs(previousLogs);
+      setSaveStatus('error');
       setModalState({
         open: true,
         variant: 'error',
@@ -405,7 +458,10 @@ export function ChecklistClient({
             id="checklist-note"
             rows={2}
             value={sharedNote}
-            onChange={(e) => setSharedNote(e.target.value)}
+            onChange={(e) => {
+              setSharedNote(e.target.value);
+              setSaveStatus('dirty');
+            }}
             placeholder="Catatan tambahan..."
             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#10B981] focus:bg-white focus:outline-none"
           />
@@ -430,9 +486,33 @@ export function ChecklistClient({
           onClick={handleSave}
           className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#065F46] to-[#10B981] px-5 py-3 text-sm font-bold text-white shadow-md transition hover:brightness-105 disabled:opacity-60"
         >
-          <Save className="h-4 w-4" />
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           <span>{saving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
         </button>
+
+        {saveStatus !== 'idle' && (
+          <p
+            role="status"
+            aria-live="polite"
+            className={cn(
+              'mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold',
+              saveStatus === 'saved' && 'text-[#065F46]',
+              saveStatus === 'dirty' && 'text-amber-700',
+              saveStatus === 'saving' && 'text-slate-500',
+              saveStatus === 'error' && 'text-rose-600'
+            )}
+          >
+            {saveStatus === 'saved' && (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
+                <span>Tersimpan ke server</span>
+              </>
+            )}
+            {saveStatus === 'dirty' && <span>Ada perubahan belum disimpan</span>}
+            {saveStatus === 'saving' && <span>Menyinkronkan ke server...</span>}
+            {saveStatus === 'error' && <span>Gagal menyinkronkan, silakan coba lagi</span>}
+          </p>
+        )}
       </div>
 
       <StatusModal

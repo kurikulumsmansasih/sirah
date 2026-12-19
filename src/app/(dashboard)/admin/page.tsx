@@ -17,6 +17,7 @@ export default async function AdminDashboardPage() {
     { data: kelasData },
     { data: recentLogs },
     { data: top10Data },
+    { count: pendingKultumCount },
   ] = await Promise.all([
     supabase.from('app_settings').select('*').eq('id', 1).maybeSingle(),
     supabase
@@ -29,6 +30,10 @@ export default async function AdminDashboardPage() {
       .select('user_id, tanggal, is_completed, is_udzur')
       .gte('tanggal', sevenDaysAgo),
     supabase.rpc('get_school_leaderboard', { p_limit: 10 }),
+    supabase
+      .from('kultum_logs')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'menunggu'),
   ]);
 
   const schedule = await getPrayerTimes({
@@ -87,6 +92,35 @@ export default async function AdminDashboardPage() {
       ? Math.round((activeTodaySet.size / activeStudents.length) * 100)
       : 0;
 
+  const classStudentMap = new Map<string, { total: number; activeToday: number }>();
+  for (const s of activeStudents) {
+    if (!s.kelas_id) continue;
+    const prev = classStudentMap.get(s.kelas_id) ?? { total: 0, activeToday: 0 };
+    prev.total += 1;
+    if (activeTodaySet.has(s.id)) prev.activeToday += 1;
+    classStudentMap.set(s.kelas_id, prev);
+  }
+
+  const classParticipationList = (kelasData ?? [])
+    .map((k) => {
+      const stat = classStudentMap.get(k.id);
+      if (!stat || stat.total === 0) return null;
+      return {
+        namaKelas: k.nama_kelas,
+        rate: Math.round((stat.activeToday / stat.total) * 100),
+        activeCount: stat.activeToday,
+        totalCount: stat.total,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+    .sort((a, b) => a.rate - b.rate || a.namaKelas.localeCompare(b.namaKelas));
+
+  const lowestClass = classParticipationList[0] ?? null;
+  const highestClass =
+    classParticipationList.length > 0
+      ? classParticipationList[classParticipationList.length - 1]
+      : null;
+
   return (
     <AdminDashboardClient
       schedule={schedule}
@@ -95,6 +129,9 @@ export default async function AdminDashboardPage() {
       totalSchoolPoints={totalSchoolPoints}
       participationRate={participationRate}
       reportedTodayCount={activeTodaySet.size}
+      pendingKultumCount={pendingKultumCount ?? 0}
+      lowestClass={lowestClass}
+      highestClass={highestClass}
       dailyTrend={dailyTrend}
       gradeChartData={Object.values(tingkatStats)}
       top10={(top10Data ?? []) as LeaderboardEntry[]}

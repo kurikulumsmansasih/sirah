@@ -176,6 +176,39 @@ export default async function WalikelasDashboardPage() {
         </div>
       </div>
 
+      {(pendingCount > 0 || notReportedToday.length > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              <strong>Perlu Tindak Lanjut:</strong>{' '}
+              {pendingCount > 0 && `${pendingCount} jurnal kultum menunggu verifikasi`}
+              {pendingCount > 0 && notReportedToday.length > 0 && ' · '}
+              {notReportedToday.length > 0 &&
+                `${notReportedToday.length} siswa belum melapor hari ini`}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {pendingCount > 0 && (
+              <Link
+                href="/walikelas/verifikasi"
+                className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white transition hover:bg-amber-700"
+              >
+                Verifikasi Sekarang
+              </Link>
+            )}
+            {notReportedToday.length > 0 && (
+              <Link
+                href="/walikelas/siswa"
+                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-bold text-amber-900 transition hover:bg-amber-100"
+              >
+                Cek Siswa
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Pemantauan Siswa */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Siswa 3 hari tidak melapor */}

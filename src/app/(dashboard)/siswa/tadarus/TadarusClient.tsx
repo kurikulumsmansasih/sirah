@@ -74,31 +74,50 @@ export function TadarusClient({
     }
 
     setSubmitting(true);
+    const tempId = `temp-tadarus-${Date.now()}`;
+    const nowIso = new Date().toISOString();
+    const optimisticRow: TadarusLogRow = {
+      id: tempId,
+      user_id: userId,
+      tanggal,
+      juz_mulai: juzMulai,
+      juz_selesai: juzSelesai,
+      nama_surah: namaSurah.trim(),
+      ayat_mulai: ayatMulai,
+      ayat_selesai: ayatSelesai,
+      jumlah_halaman: jumlahHalaman,
+      catatan: catatan.trim() || null,
+      poin_earned: jumlahHalaman * poinPerHalaman,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    setLogs((prev) => [optimisticRow, ...prev]);
+
     try {
       const supabase = createClient();
-      const { error } = await supabase.from('tadarus_logs').insert({
-        user_id: userId,
-        tanggal,
-        juz_mulai: juzMulai,
-        juz_selesai: juzSelesai,
-        nama_surah: namaSurah.trim(),
-        ayat_mulai: ayatMulai,
-        ayat_selesai: ayatSelesai,
-        jumlah_halaman: jumlahHalaman,
-        catatan: catatan.trim() || null,
-      });
+      const { data: insertedRow, error } = await supabase
+        .from('tadarus_logs')
+        .insert({
+          user_id: userId,
+          tanggal,
+          juz_mulai: juzMulai,
+          juz_selesai: juzSelesai,
+          nama_surah: namaSurah.trim(),
+          ayat_mulai: ayatMulai,
+          ayat_selesai: ayatSelesai,
+          jumlah_halaman: jumlahHalaman,
+          catatan: catatan.trim() || null,
+        })
+        .select('*')
+        .single();
 
       if (error) throw error;
 
-      const { data: refreshed } = await supabase
-        .from('tadarus_logs')
-        .select('*')
-        .eq('user_id', userId)
-        .order('tanggal', { ascending: false })
-        .order('created_at', { ascending: false });
-
-      if (refreshed) {
-        setLogs(refreshed as TadarusLogRow[]);
+      if (insertedRow) {
+        setLogs((prev) =>
+          prev.map((row) => (row.id === tempId ? (insertedRow as TadarusLogRow) : row))
+        );
       }
 
       setNamaSurah('');
@@ -110,6 +129,7 @@ export function TadarusClient({
         message: 'Catatan tadarus berhasil disimpan.',
       });
     } catch (err) {
+      setLogs((prev) => prev.filter((row) => row.id !== tempId));
       setModalState({
         open: true,
         variant: 'error',
@@ -123,6 +143,9 @@ export function TadarusClient({
   };
 
   const handleDelete = async (id: string) => {
+    const previousLogs = logs;
+    setLogs((prev) => prev.filter((item) => item.id !== id));
+
     const supabase = createClient();
     const { error } = await supabase
       .from('tadarus_logs')
@@ -130,8 +153,14 @@ export function TadarusClient({
       .eq('id', id)
       .eq('user_id', userId);
 
-    if (!error) {
-      setLogs((prev) => prev.filter((item) => item.id !== id));
+    if (error) {
+      setLogs(previousLogs);
+      setModalState({
+        open: true,
+        variant: 'error',
+        title: 'Gagal Menghapus',
+        message: error.message,
+      });
     }
   };
 
