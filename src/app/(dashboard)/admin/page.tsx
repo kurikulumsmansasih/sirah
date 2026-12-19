@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/session';
+import { getAppSettings } from '@/lib/supabase/cached-queries';
 import { getPrayerTimes } from '@/lib/prayer/service';
 import { addDaysWib, getTodayWib } from '@/lib/utils/date-wib';
 import { AdminDashboardClient } from './AdminDashboardClient';
@@ -12,14 +13,14 @@ export default async function AdminDashboardPage() {
   const sevenDaysAgo = addDaysWib(todayWib, -6);
 
   const [
-    { data: settings },
+    settings,
     { data: studentsData },
     { data: kelasData },
     { data: recentLogs },
     { data: top10Data },
     { count: pendingKultumCount },
   ] = await Promise.all([
-    supabase.from('app_settings').select('*').eq('id', 1).maybeSingle(),
+    getAppSettings(),
     supabase
       .from('profiles')
       .select('id, is_active, total_poin, kelas_id')

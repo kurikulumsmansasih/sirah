@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/session';
+import { getAppSettings } from '@/lib/supabase/cached-queries';
 import { AppShell } from '@/components/layout/AppShell';
 
 export default async function DashboardLayout({
@@ -8,14 +8,10 @@ export default async function DashboardLayout({
 }: {
   children: ReactNode;
 }) {
-  const { profile } = await requireRole(['admin', 'walikelas', 'siswa']);
-  const supabase = await createClient();
-
-  const { data: settings } = await supabase
-    .from('app_settings')
-    .select('nama_sekolah, tahun_hijriah')
-    .eq('id', 1)
-    .maybeSingle();
+  const [{ profile }, settings] = await Promise.all([
+    requireRole(['admin', 'walikelas', 'siswa']),
+    getAppSettings(),
+  ]);
 
   return (
     <AppShell

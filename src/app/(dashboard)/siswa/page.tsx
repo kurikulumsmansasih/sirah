@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/session';
+import { getActiveIbadahMaster, getAppSettings } from '@/lib/supabase/cached-queries';
 import { getPrayerTimes } from '@/lib/prayer/service';
 import { getTodayWib, getRamadhanDayNumber } from '@/lib/utils/date-wib';
 import {
@@ -22,20 +23,16 @@ export default async function SiswaDashboardPage() {
   const todayWib = getTodayWib();
 
   const [
-    { data: settings },
-    { data: ibadahMasterData },
+    settings,
+    ibadahMasterData,
     { data: ibadahLogsData },
     { data: kultumLogsData },
     { data: tadarusLogsData },
     { data: announcementsData },
     { data: leaderboardData },
   ] = await Promise.all([
-    supabase.from('app_settings').select('*').eq('id', 1).maybeSingle(),
-    supabase
-      .from('ibadah_master')
-      .select('*')
-      .eq('is_active', true)
-      .order('urutan', { ascending: true }),
+    getAppSettings(),
+    getActiveIbadahMaster(),
     supabase.from('ibadah_logs').select('*').eq('user_id', userId),
     supabase
       .from('kultum_logs')

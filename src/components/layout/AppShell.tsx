@@ -24,11 +24,13 @@ import {
   X,
   Maximize2,
   CheckCircle2,
+  KeyRound,
   type LucideIcon,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import { LogoutModal } from '@/components/layout/LogoutModal';
+import { ChangePasswordModal } from '@/components/layout/ChangePasswordModal';
 import { Modal } from '@/components/ui/Modal';
 import { cn } from '@/lib/utils/cn';
 import type { ProfileWithKelas, UserRole } from '@/types/database';
@@ -96,6 +98,7 @@ export function AppShell({
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutSuccessOpen, setLogoutSuccessOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   const navItems = NAV_BY_ROLE[profile.role] ?? NAV_BY_ROLE.siswa;
   const mobileBottomItems =
@@ -222,8 +225,19 @@ export function AppShell({
         })}
       </nav>
 
-      {/* Logout Button */}
-      <div className="border-t border-slate-800 p-3 pb-safe">
+      {/* Action Footer */}
+      <div className="space-y-1 border-t border-slate-800 p-3 pb-safe">
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.();
+            setChangePasswordOpen(true);
+          }}
+          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+        >
+          <KeyRound className="h-4 w-4 shrink-0" />
+          <span>Ubah Password</span>
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -360,6 +374,11 @@ export function AppShell({
         loading={loggingOut}
         onConfirm={handleConfirmLogout}
         onCancel={() => setLogoutOpen(false)}
+      />
+
+      <ChangePasswordModal
+        open={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
       />
 
       <Modal open={logoutSuccessOpen} maxWidthClass="max-w-sm">

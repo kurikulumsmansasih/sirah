@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/session';
+import { getAppSettings } from '@/lib/supabase/cached-queries';
 import { getWalikelasContext } from '@/lib/walikelas/queries';
 import { getPrayerTimes } from '@/lib/prayer/service';
 import { addDaysWib, getTodayWib } from '@/lib/utils/date-wib';
@@ -22,8 +23,8 @@ export default async function WalikelasDashboardPage() {
   const todayWib = getTodayWib();
   const { activeClass, students } = await getWalikelasContext(userId, profile.kelas_id);
 
-  const [{ data: settings }, { data: announcementsData }] = await Promise.all([
-    supabase.from('app_settings').select('*').eq('id', 1).maybeSingle(),
+  const [settings, { data: announcementsData }] = await Promise.all([
+    getAppSettings(),
     supabase
       .from('pengumuman')
       .select('*')
