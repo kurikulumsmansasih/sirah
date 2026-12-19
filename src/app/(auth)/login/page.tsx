@@ -4,7 +4,6 @@ import { useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { User, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
-import { StatusModal } from '@/components/ui/Modal';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 
 export default function LoginPage() {
@@ -15,7 +14,6 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successRedirect, setSuccessRedirect] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -40,18 +38,14 @@ export default function LoginPage() {
         return;
       }
 
-      setSuccessRedirect(isEmbedded ? `${data.redirectTo}?embed=1` : data.redirectTo);
+      const target = isEmbedded ? `${data.redirectTo}?embed=1` : data.redirectTo;
+      router.replace(target);
+      router.refresh();
     } catch {
       setErrorMsg('Koneksi bermasalah. Silakan coba lagi.');
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleSuccessConfirm = () => {
-    if (!successRedirect) return;
-    router.replace(successRedirect);
-    router.refresh();
   };
 
   return (
@@ -179,15 +173,6 @@ export default function LoginPage() {
           &copy; {new Date().getFullYear()} Mufazpedia. Seluruh hak cipta dilindungi.
         </p>
       </div>
-
-      <StatusModal
-        open={Boolean(successRedirect)}
-        variant="success"
-        title="Alhamdulillah!"
-        message="Semoga ibadahnya lancar."
-        confirmLabel="Lanjutkan"
-        onConfirm={handleSuccessConfirm}
-      />
     </div>
   );
 }

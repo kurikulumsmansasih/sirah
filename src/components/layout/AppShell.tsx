@@ -23,11 +23,13 @@ import {
   Menu,
   X,
   Maximize2,
+  CheckCircle2,
   type LucideIcon,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import { LogoutModal } from '@/components/layout/LogoutModal';
+import { Modal } from '@/components/ui/Modal';
 import { cn } from '@/lib/utils/cn';
 import type { ProfileWithKelas, UserRole } from '@/types/database';
 
@@ -93,6 +95,7 @@ export function AppShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutSuccessOpen, setLogoutSuccessOpen] = useState(false);
 
   const navItems = NAV_BY_ROLE[profile.role] ?? NAV_BY_ROLE.siswa;
   const mobileBottomItems =
@@ -115,8 +118,14 @@ export function AppShell({
       const supabase = createClient();
       await supabase.auth.signOut();
       notifyParent('logout');
-      router.replace(isEmbedded ? '/login?embed=1' : '/login');
-      router.refresh();
+      setLogoutOpen(false);
+      setLogoutSuccessOpen(true);
+
+      setTimeout(() => {
+        setLogoutSuccessOpen(false);
+        router.replace(isEmbedded ? '/?embed=1' : '/');
+        router.refresh();
+      }, 1000);
     } finally {
       setLoggingOut(false);
       setLogoutOpen(false);
@@ -351,6 +360,16 @@ export function AppShell({
         onConfirm={handleConfirmLogout}
         onCancel={() => setLogoutOpen(false)}
       />
+
+      <Modal open={logoutSuccessOpen} maxWidthClass="max-w-sm">
+        <div className="py-2 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-[#065F46]">
+            <CheckCircle2 className="h-9 w-9" />
+          </div>
+          <h3 className="text-xl font-bold text-slate-900">Alhamdulillah!</h3>
+          <p className="mt-2 text-sm text-slate-600">Semoga ibadahnya lancar.</p>
+        </div>
+      </Modal>
     </div>
   );
 }
