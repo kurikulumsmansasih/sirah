@@ -1,12 +1,13 @@
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getRoleHomePath } from '@/lib/auth/domain';
 import type { ProfileWithKelas, UserRole } from '@/types/database';
 
-export async function getAuthenticatedProfile(): Promise<{
+export const getAuthenticatedProfile = cache(async (): Promise<{
   userId: string;
   profile: ProfileWithKelas;
-} | null> {
+} | null> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -31,7 +32,7 @@ export async function getAuthenticatedProfile(): Promise<{
     userId: user.id,
     profile: profile as ProfileWithKelas,
   };
-}
+});
 
 export async function requireRole(allowedRoles: UserRole[]) {
   const auth = await getAuthenticatedProfile();

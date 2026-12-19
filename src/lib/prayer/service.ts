@@ -47,7 +47,10 @@ async function fetchAladhanData(params: {
       String(params.latitude)
     )}&longitude=${encodeURIComponent(String(params.longitude))}&method=20`;
 
-    const res = await fetch(url, { next: { revalidate: 3600 } });
+    const res = await fetch(url, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(2500),
+    });
     if (!res.ok) return { schedule: {}, hijri: null };
 
     const json = (await res.json()) as {
@@ -120,35 +123,60 @@ export async function getPrayerTimes(options?: {
     return cached.data;
   }
 
-  // Ambil tanggal Hijriah (dan jadwal koordinat jika mode geolocation) dari Aladhan Kemenag RI (method=20)
-  const aladhan = await fetchAladhanData({
-    dateStr,
-    latitude,
-    longitude,
-    lokasi: kotaNama,
-    kotaId,
-  });
+  if (useCoordsOnly) {
+    const aladhan = await fetchAladhanData({
+      dateStr,
+      latitude,
+      longitude,
+      lokasi: kotaNama,
+      kotaId,
+    });
 
-  if (useCoordsOnly && aladhan.schedule.subuh) {
-    const result: PrayerSchedule = {
+    if (aladhan.schedule.subuh) {
+      const result: PrayerSchedule = {
+        ...FALLBACK_SCHEDULE,
+        ...aladhan.schedule,
+        tanggal: dateStr,
+        lokasi: kotaNama,
+        kotaId: 'geo',
+        tanggalHijriah: aladhan.hijri || FALLBACK_SCHEDULE.tanggalHijriah,
+        sumber: 'aladhan',
+      };
+      dailyPrayerCache.set(cacheKey, { data: result, expiresAt: now + CACHE_TTL_MS });
+      return result;
+    }
+
+    const fallbackResult: PrayerSchedule = {
       ...FALLBACK_SCHEDULE,
-      ...aladhan.schedule,
       tanggal: dateStr,
       lokasi: kotaNama,
       kotaId: 'geo',
       tanggalHijriah: aladhan.hijri || FALLBACK_SCHEDULE.tanggalHijriah,
-      sumber: 'aladhan',
+      sumber: 'fallback',
     };
-    dailyPrayerCache.set(cacheKey, { data: result, expiresAt: now + CACHE_TTL_MS });
-    return result;
+    dailyPrayerCache.set(cacheKey, { data: fallbackResult, expiresAt: now + 30 * 60 * 1000 });
+    return fallbackResult;
   }
 
-  // Sumber utama Indonesia: MyQuran API v2 (Kemenag RI)
+  // Jalankan MyQuran (utama) dan Aladhan (tanggal Hijriah & cadangan) secara paralel dengan timeout 2.5 detik
+  const myQuranUrl = `https://api.myquran.com/v2/sholat/jadwal/${kotaId}/${dateStr}`;
+  const [aladhan, myQuranRes] = await Promise.all([
+    fetchAladhanData({
+      dateStr,
+      latitude,
+      longitude,
+      lokasi: kotaNama,
+      kotaId,
+    }),
+    fetch(myQuranUrl, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(2500),
+    }).catch(() => null),
+  ]);
+
   try {
-    const myQuranUrl = `https://api.myquran.com/v2/sholat/jadwal/${kotaId}/${dateStr}`;
-    const res = await fetch(myQuranUrl, { next: { revalidate: 3600 } });
-    if (res.ok) {
-      const json = (await res.json()) as {
+    if (myQuranRes && myQuranRes.ok) {
+      const json = (await myQuranRes.json()) as {
         status?: boolean;
         data?: {
           lokasi?: string;
