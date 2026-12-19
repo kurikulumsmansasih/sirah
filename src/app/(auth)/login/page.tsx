@@ -82,6 +82,9 @@ export default function LoginPage() {
           <p className="mt-0.5 text-xs font-semibold tracking-wide text-emerald-300">
             SISTEM IBADAH RAMADHAN &amp; AMALIYAH HARIAN
           </p>
+          <p className="mt-1 text-sm font-bold tracking-wide text-white">
+            SMA NEGERI 1 SUMBERASIH
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
