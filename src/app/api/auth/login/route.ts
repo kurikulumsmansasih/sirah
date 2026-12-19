@@ -1,0 +1,98 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { getRoleHomePath, resolveLoginEmailCandidates } from '@/lib/auth/domain';
+import type { UserRole } from '@/types/database';
+
+const loginSchema = z.object({
+  identifier: z
+    .string()
+    .trim()
+    .min(2, 'Masukkan NIS/NIP atau email yang valid.')
+    .max(120, 'Input terlalu panjang.'),
+  password: z
+    .string()
+    .min(4, 'Password minimal 4 karakter.')
+    .max(128, 'Password terlalu panjang.'),
+});
+
+export async function POST(request: NextRequest) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Format data tidak valid.' }, { status: 400 });
+  }
+
+  const parsed = loginSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Data login tidak valid.' },
+      { status: 400 }
+    );
+  }
+
+  const candidates = resolveLoginEmailCandidates(parsed.data.identifier);
+  if (candidates.length === 0) {
+    return NextResponse.json(
+      { error: 'NIS/NIP atau email tidak dikenali.' },
+      { status: 400 }
+    );
+  }
+
+  const supabase = await createClient();
+  let signedInUserId: string | null = null;
+  let lastErrorMessage = 'NIS/NIP, email, atau password salah.';
+
+  for (const email of candidates) {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password: parsed.data.password,
+    });
+
+    if (!error && data.user) {
+      signedInUserId = data.user.id;
+      break;
+    }
+
+    if (error?.message && !error.message.toLowerCase().includes('invalid login credentials')) {
+      lastErrorMessage = error.message;
+    }
+  }
+
+  if (!signedInUserId) {
+    return NextResponse.json({ error: lastErrorMessage }, { status: 401 });
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('id, nama_lengkap, role, is_active')
+    .eq('id', signedInUserId)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    await supabase.auth.signOut();
+    return NextResponse.json(
+      { error: 'Profil pengguna belum tersedia. Hubungi admin sekolah.' },
+      { status: 403 }
+    );
+  }
+
+  if (profile.is_active === false) {
+    await supabase.auth.signOut();
+    return NextResponse.json(
+      { error: 'Akun Anda sedang dinonaktifkan oleh administrator.' },
+      { status: 403 }
+    );
+  }
+
+  const role: UserRole =
+    profile.role === 'admin' || profile.role === 'walikelas' ? profile.role : 'siswa';
+
+  return NextResponse.json({
+    ok: true,
+    namaLengkap: profile.nama_lengkap,
+    role,
+    redirectTo: getRoleHomePath(role),
+  });
+}

@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+:root {
+  --sirah-emerald: #065F46;
+  --sirah-mint: #10B981;
+  --sirah-gold: #D97706;
+  --sirah-orange: #F97316;
+  --sirah-sidebar: #0F172A;
+  --sirah-sidebar-hover: #1E293B;
+  --sirah-surface: #F8FAFC;
+  --sirah-card: #FFFFFF;
+}
+
+html,
+body {
+  min-height: 100dvh;
+  background-color: var(--sirah-surface);
+  color: #0F172A;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.min-h-dvh-safe {
+  min-height: 100dvh;
+}
