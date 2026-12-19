@@ -161,7 +161,7 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-[11px] text-slate-400">
-          &copy; {new Date().getFullYear()} SMA Negeri 1 Sumberasih &bull; SIRAH
+          &copy; {new Date().getFullYear()} Mufazpedia. Seluruh hak cipta dilindungi.
         </p>
       </div>
 
