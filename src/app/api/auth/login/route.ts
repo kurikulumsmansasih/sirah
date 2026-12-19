@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getRoleHomePath, resolveLoginEmailCandidates } from '@/lib/auth/domain';
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createClient();
   let signedInUserId: string | null = null;
+  let signedInAccessToken: string | null = null;
   let lastErrorMessage = 'NIS/NIP, email, atau password salah.';
 
   for (const email of candidates) {
@@ -50,8 +52,9 @@ export async function POST(request: NextRequest) {
       password: parsed.data.password,
     });
 
-    if (!error && data.user) {
+    if (!error && data.user && data.session?.access_token) {
       signedInUserId = data.user.id;
+      signedInAccessToken = data.session.access_token;
       break;
     }
 
@@ -60,11 +63,29 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  if (!signedInUserId) {
+  if (!signedInUserId || !signedInAccessToken) {
     return NextResponse.json({ error: lastErrorMessage }, { status: 401 });
   }
 
-  const { data: profile, error: profileError } = await supabase
+  // Gunakan access_token baru secara eksplisit pada request yang sama karena
+  // cookies() incoming request di Route Handler belum memuat cookie sesi baru.
+  const authedClient = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${signedInAccessToken}`,
+        },
+      },
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    }
+  );
+
+  const { data: profile, error: profileError } = await authedClient
     .from('profiles')
     .select('id, nama_lengkap, role, is_active')
     .eq('id', signedInUserId)

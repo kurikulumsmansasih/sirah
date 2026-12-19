@@ -47,9 +47,12 @@ Aplikasi buku digital Ramadhan resmi untuk **SMA Negeri 1 Sumberasih** (`https:/
      SET raw_app_meta_data = COALESCE(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
      WHERE email = 'admin@smansasihsmart.online';
 
-     UPDATE public.profiles
-     SET role = 'admin', nama_lengkap = 'Admin SIRAH', nis_nip = 'admin'
-     WHERE email = 'admin@smansasihsmart.online';
+     INSERT INTO public.profiles (id, nis_nip, nama_lengkap, email, role, is_active)
+     SELECT id, 'admin', 'Admin SIRAH', email, 'admin', true
+     FROM auth.users
+     WHERE email = 'admin@smansasihsmart.online'
+     ON CONFLICT (id) DO UPDATE
+     SET role = 'admin', nama_lengkap = 'Admin SIRAH', nis_nip = 'admin', is_active = true;
      ```
 5. **Pengaturan Site URL Sebelum & Sesudah Domain Siap**:
    - Saat masih menunggu repository GitHub / deploy Vercel, set **Supabase → Authentication → URL Configuration → Site URL** sementara ke `http://localhost:3000` (atau URL `https://<proyek>.vercel.app` setelah deploy pertama).
