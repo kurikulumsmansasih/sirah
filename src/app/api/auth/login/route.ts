@@ -91,10 +91,18 @@ export async function POST(request: NextRequest) {
     .eq('id', signedInUserId)
     .maybeSingle();
 
-  if (profileError || !profile) {
+  if (profileError) {
     await supabase.auth.signOut();
     return NextResponse.json(
-      { error: 'Profil pengguna belum tersedia. Hubungi admin sekolah.' },
+      { error: `Gagal membaca profil pengguna: ${profileError.message}` },
+      { status: 403 }
+    );
+  }
+
+  if (!profile) {
+    await supabase.auth.signOut();
+    return NextResponse.json(
+      { error: 'Profil pengguna belum tersedia di tabel profiles. Hubungi admin sekolah.' },
       { status: 403 }
     );
   }
