@@ -170,7 +170,7 @@ export default function LoginPage() {
             disabled={submitting}
             className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-950/50 transition hover:brightness-110 disabled:opacity-60"
           >
-            <span>{submitting ? 'Memeriksa Akun...' : 'Masuk Sekarang'}</span>
+            <span>{submitting ? 'Memeriksa Akun...' : 'Mulai Catat Ibadah'}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
