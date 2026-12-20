@@ -2,13 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { FileSpreadsheet, Download, FileDown, Search } from 'lucide-react';
-import { exportSchoolRecapExcel } from '@/lib/excel/export-recap';
-import {
-  buildStudentActivityPdf,
-  loadLogoAsDataUrl,
-  type StudentReportPayload,
-} from '@/lib/pdf/student-report';
-import { generateBulkReportsZip } from '@/lib/pdf/bulk-zip';
+import type { StudentReportPayload } from '@/lib/pdf/student-report';
 import { StatusModal } from '@/components/ui/Modal';
 import type { KelasRow } from '@/types/database';
 
@@ -61,11 +55,12 @@ export function AdminLaporanClient({ classes, reports }: AdminLaporanClientProps
     );
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     const scopeName =
       kelasFilter === 'all'
         ? 'Sekolah'
         : classes.find((c) => c.id === kelasFilter)?.nama_kelas ?? 'Kelas';
+    const { exportSchoolRecapExcel } = await import('@/lib/excel/export-recap');
     exportSchoolRecapExcel(
       filtered.map((f) => f.payload),
       `Rekap_Nilai_PAI_SIRAH_${scopeName.replace(/[^a-zA-Z0-9_-]+/g, '_')}.xlsx`
@@ -73,6 +68,9 @@ export function AdminLaporanClient({ classes, reports }: AdminLaporanClientProps
   };
 
   const handleSinglePdf = async (item: AdminReportItem) => {
+    const { buildStudentActivityPdf, loadLogoAsDataUrl } = await import(
+      '@/lib/pdf/student-report'
+    );
     const logoDataUrl = await loadLogoAsDataUrl();
     const doc = buildStudentActivityPdf({ ...item.payload, logoDataUrl });
     const safeName = item.payload.namaLengkap.replace(/[^a-zA-Z0-9_-]+/g, '_');
@@ -88,6 +86,7 @@ export function AdminLaporanClient({ classes, reports }: AdminLaporanClientProps
 
     setDownloadingZip(true);
     try {
+      const { generateBulkReportsZip } = await import('@/lib/pdf/bulk-zip');
       const blob = await generateBulkReportsZip(chosen.map((c) => c.payload));
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

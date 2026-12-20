@@ -10,6 +10,7 @@ import {
 import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/session';
 import { getAppSettings } from '@/lib/supabase/cached-queries';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
 import { getWalikelasContext } from '@/lib/walikelas/queries';
 import { getPrayerTimes } from '@/lib/prayer/service';
 import { addDaysWib, getTodayWib } from '@/lib/utils/date-wib';
@@ -27,7 +28,7 @@ export default async function WalikelasDashboardPage() {
     getAppSettings(),
     supabase
       .from('pengumuman')
-      .select('*')
+      .select(SUPABASE_COLUMNS.pengumuman)
       .eq('is_active', true)
       .lte('tayang_mulai', new Date().toISOString())
       .order('tayang_mulai', { ascending: false })

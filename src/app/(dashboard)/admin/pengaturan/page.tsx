@@ -1,17 +1,11 @@
-import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/session';
+import { getAppSettings } from '@/lib/supabase/cached-queries';
 import { AdminPengaturanClient } from './AdminPengaturanClient';
 import type { AppSettingsRow } from '@/types/database';
 
 export default async function AdminPengaturanPage() {
   await requireRole(['admin']);
-  const supabase = await createClient();
-
-  const { data } = await supabase
-    .from('app_settings')
-    .select('*')
-    .eq('id', 1)
-    .maybeSingle();
+  const data = await getAppSettings();
 
   const fallback: AppSettingsRow = {
     id: 1,

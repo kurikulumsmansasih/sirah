@@ -10,6 +10,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
 import { Modal, StatusModal } from '@/components/ui/Modal';
 import { formatTanggalSingkat } from '@/lib/utils/date-wib';
 import { cn } from '@/lib/utils/cn';
@@ -91,7 +92,7 @@ export function VerifikasiClient({
           verified_at: new Date().toISOString(),
         })
         .eq('id', item.id)
-        .select('*')
+        .select(SUPABASE_COLUMNS.kultumLog)
         .single();
 
       if (error) throw error;
@@ -265,6 +266,8 @@ export function VerifikasiClient({
           <img
             src={previewUrl}
             alt="Foto bukti kultum siswa"
+            loading="lazy"
+            decoding="async"
             className="max-h-[70dvh] w-full rounded-xl object-contain"
           />
         )}

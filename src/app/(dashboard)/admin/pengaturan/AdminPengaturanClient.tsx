@@ -3,6 +3,10 @@
 import { useState, type FormEvent } from 'react';
 import { Settings, Save } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import {
+  invalidateLocalMasterCache,
+  MASTER_CACHE_KEYS,
+} from '@/lib/cache/local-master-cache';
 import { StatusModal } from '@/components/ui/Modal';
 import type { AppSettingsRow } from '@/types/database';
 
@@ -42,6 +46,8 @@ export function AdminPengaturanClient({ initialSettings }: AdminPengaturanClient
         .eq('id', 1);
 
       if (error) throw error;
+
+      invalidateLocalMasterCache(MASTER_CACHE_KEYS.appSettings);
 
       setModalState({
         open: true,

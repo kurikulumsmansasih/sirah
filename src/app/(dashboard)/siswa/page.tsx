@@ -1,8 +1,9 @@
 import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/session';
 import { getActiveIbadahMaster, getAppSettings } from '@/lib/supabase/cached-queries';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
 import { getPrayerTimes } from '@/lib/prayer/service';
-import { getTodayWib, getRamadhanDayNumber } from '@/lib/utils/date-wib';
+import { addDaysWib, getTodayWib, getRamadhanDayNumber } from '@/lib/utils/date-wib';
 import {
   calculateIbadahStreak,
   computeStudentBadges,
@@ -11,7 +12,6 @@ import { StudentDashboardClient } from './StudentDashboardClient';
 import type {
   IbadahLogRow,
   IbadahMasterRow,
-  KultumLogRow,
   LeaderboardEntry,
   PengumumanRow,
   TadarusLogRow,
@@ -21,51 +21,65 @@ export default async function SiswaDashboardPage() {
   const { userId, profile } = await requireRole(['siswa']);
   const supabase = await createClient();
   const todayWib = getTodayWib();
+  const settings = await getAppSettings();
+  const ramadhanStart = settings?.tanggal_awal_ramadhan ?? '2027-02-08';
+  const periodStart =
+    ramadhanStart <= todayWib ? ramadhanStart : addDaysWib(todayWib, -60);
 
   const [
-    settings,
     ibadahMasterData,
     { data: ibadahLogsData },
     { data: kultumLogsData },
     { data: tadarusLogsData },
     { data: announcementsData },
     { data: leaderboardData },
+    schedule,
   ] = await Promise.all([
-    getAppSettings(),
     getActiveIbadahMaster(),
-    supabase.from('ibadah_logs').select('*').eq('user_id', userId),
+    supabase
+      .from('ibadah_logs')
+      .select('ibadah_id, tanggal, is_completed, is_udzur')
+      .eq('user_id', userId)
+      .gte('tanggal', periodStart),
     supabase
       .from('kultum_logs')
-      .select('*')
+      .select('tanggal')
       .eq('user_id', userId)
+      .gte('tanggal', periodStart)
       .order('tanggal', { ascending: false }),
     supabase
       .from('tadarus_logs')
-      .select('*')
+      .select('tanggal, jumlah_halaman')
       .eq('user_id', userId)
+      .gte('tanggal', periodStart)
       .order('tanggal', { ascending: false }),
     supabase
       .from('pengumuman')
-      .select('*')
+      .select(SUPABASE_COLUMNS.pengumuman)
       .eq('is_active', true)
       .lte('tayang_mulai', new Date().toISOString())
       .order('tayang_mulai', { ascending: false })
       .limit(5),
     supabase.rpc('get_class_leaderboard', { p_kelas_id: null, p_limit: 50 }),
+    getPrayerTimes({
+      date: todayWib,
+      kotaId: settings?.kota_id ?? '1622',
+      kotaNama: settings?.kota_nama ?? 'KAB. PROBOLINGGO',
+      latitude: settings?.latitude ?? -7.7543,
+      longitude: settings?.longitude ?? 113.2159,
+    }),
   ]);
 
-  const schedule = await getPrayerTimes({
-    date: todayWib,
-    kotaId: settings?.kota_id ?? '1622',
-    kotaNama: settings?.kota_nama ?? 'KAB. PROBOLINGGO',
-    latitude: settings?.latitude ?? -7.7543,
-    longitude: settings?.longitude ?? 113.2159,
-  });
-
   const ibadahMaster = (ibadahMasterData ?? []) as IbadahMasterRow[];
-  const ibadahLogs = (ibadahLogsData ?? []) as IbadahLogRow[];
-  const kultumLogs = (kultumLogsData ?? []) as KultumLogRow[];
-  const tadarusLogs = (tadarusLogsData ?? []) as TadarusLogRow[];
+  const ibadahLogs = (ibadahLogsData ?? []) as Pick<
+    IbadahLogRow,
+    'ibadah_id' | 'tanggal' | 'is_completed' | 'is_udzur'
+  >[];
+  const kultumLogs = (kultumLogsData ?? []) as Array<{ tanggal: string }>;
+  const tadarusLogs = (tadarusLogsData ?? []) as Pick<
+    TadarusLogRow,
+    'tanggal' | 'jumlah_halaman'
+  >[];
   const announcements = (announcementsData ?? []) as PengumumanRow[];
   const leaderboard = (leaderboardData ?? []) as LeaderboardEntry[];
 
@@ -94,7 +108,6 @@ export default async function SiswaDashboardPage() {
   });
 
   const myRankEntry = leaderboard.find((entry) => entry.user_id === userId);
-  const ramadhanStart = settings?.tanggal_awal_ramadhan ?? '2027-02-08';
   const ramadhanDay = getRamadhanDayNumber(ramadhanStart, todayWib);
 
   const todayLogsMap = new Map(

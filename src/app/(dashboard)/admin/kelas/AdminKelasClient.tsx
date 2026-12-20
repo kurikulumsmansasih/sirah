@@ -1,8 +1,14 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { School, Plus, Trash2, UserPlus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
+import {
+  invalidateLocalMasterCache,
+  MASTER_CACHE_KEYS,
+  setLocalMasterCache,
+} from '@/lib/cache/local-master-cache';
 import { Modal, StatusModal } from '@/components/ui/Modal';
 import type { KelasRow, ProfileRow } from '@/types/database';
 
@@ -16,6 +22,10 @@ export function AdminKelasClient({
   initialWalikelas,
 }: AdminKelasClientProps) {
   const [classes, setClasses] = useState<KelasRow[]>(initialClasses);
+
+  useEffect(() => {
+    setLocalMasterCache(MASTER_CACHE_KEYS.kelasList, classes);
+  }, [classes]);
   const [walikelasList, setWalikelasList] = useState<ProfileRow[]>(initialWalikelas);
 
   const [namaKelas, setNamaKelas] = useState('');
@@ -51,12 +61,13 @@ export function AdminKelasClient({
           tingkat,
           wali_kelas_id: waliId || null,
         })
-        .select('*')
+        .select(SUPABASE_COLUMNS.kelas)
         .single();
 
       if (error) throw error;
 
       setClasses((prev) => [...prev, data as KelasRow]);
+      invalidateLocalMasterCache(MASTER_CACHE_KEYS.kelasList);
       setNamaKelas('');
       setWaliId('');
       setModalState({
@@ -83,10 +94,11 @@ export function AdminKelasClient({
       .from('kelas')
       .update({ wali_kelas_id: newWaliId || null })
       .eq('id', kelasId)
-      .select('*')
+      .select(SUPABASE_COLUMNS.kelas)
       .single();
 
     if (!error && data) {
+      invalidateLocalMasterCache(MASTER_CACHE_KEYS.kelasList);
       setClasses((prev) =>
         prev.map((k) => (k.id === kelasId ? (data as KelasRow) : k))
       );

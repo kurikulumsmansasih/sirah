@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
 import { getRoleHomePath } from '@/lib/auth/domain';
 import type { ProfileWithKelas, UserRole } from '@/types/database';
 
@@ -20,7 +21,7 @@ export const getAuthenticatedProfile = cache(async (): Promise<{
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('*, kelas:kelas_id(id, nama_kelas, tingkat)')
+    .select(SUPABASE_COLUMNS.profileSession)
     .eq('id', user.id)
     .maybeSingle();
 
@@ -30,7 +31,7 @@ export const getAuthenticatedProfile = cache(async (): Promise<{
 
   return {
     userId: user.id,
-    profile: profile as ProfileWithKelas,
+    profile: profile as unknown as ProfileWithKelas,
   };
 });
 

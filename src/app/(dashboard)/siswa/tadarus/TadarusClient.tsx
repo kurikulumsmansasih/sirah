@@ -3,6 +3,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { BookOpen, Calendar, Save, Trash2, Sparkles } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
 import { StatusModal } from '@/components/ui/Modal';
 import { formatTanggalSingkat } from '@/lib/utils/date-wib';
 import type { TadarusLogRow } from '@/types/database';
@@ -109,7 +110,7 @@ export function TadarusClient({
           jumlah_halaman: jumlahHalaman,
           catatan: catatan.trim() || null,
         })
-        .select('*')
+        .select(SUPABASE_COLUMNS.tadarusLog)
         .single();
 
       if (error) throw error;

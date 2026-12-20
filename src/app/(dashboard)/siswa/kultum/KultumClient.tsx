@@ -14,6 +14,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
 import { compressImageToWebp } from '@/lib/image/compress-webp';
 import { Modal, StatusModal } from '@/components/ui/Modal';
 import { formatTanggalSingkat } from '@/lib/utils/date-wib';
@@ -152,12 +153,14 @@ export function KultumClient({
       if (selectedFile) {
         const compressed = await compressImageToWebp(selectedFile, {
           maxBytes: 300 * 1024,
+          maxDimension: 1000,
         });
         const storagePath = `${userId}/${compressed.fileName}`;
         const { error: uploadError } = await supabase.storage
           .from('kultum-bukti')
           .upload(storagePath, compressed.blob, {
             contentType: compressed.mimeType,
+            cacheControl: '31536000',
             upsert: false,
           });
 
@@ -198,10 +201,11 @@ export function KultumClient({
 
       const { data: refreshed } = await supabase
         .from('kultum_logs')
-        .select('*')
+        .select(SUPABASE_COLUMNS.kultumLog)
         .eq('user_id', userId)
         .order('tanggal', { ascending: false })
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(100);
 
       if (refreshed) {
         setLogs(refreshed as KultumLogRow[]);
@@ -514,6 +518,8 @@ export function KultumClient({
           <img
             src={previewUrl}
             alt="Foto bukti kultum"
+            loading="lazy"
+            decoding="async"
             className="max-h-[70dvh] w-full rounded-xl object-contain"
           />
         )}

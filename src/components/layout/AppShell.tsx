@@ -28,6 +28,11 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import {
+  clearAllLocalMasterCache,
+  MASTER_CACHE_KEYS,
+  setLocalMasterCache,
+} from '@/lib/cache/local-master-cache';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import { LogoutModal } from '@/components/layout/LogoutModal';
 import { ChangePasswordModal } from '@/components/layout/ChangePasswordModal';
@@ -112,6 +117,13 @@ export function AppShell({
     ) ?? navItems[0];
 
   useEffect(() => {
+    setLocalMasterCache(MASTER_CACHE_KEYS.appSettings, {
+      schoolName,
+      tahunHijriah,
+    });
+  }, [schoolName, tahunHijriah]);
+
+  useEffect(() => {
     notifyParent('route', { pathname });
   }, [pathname, notifyParent]);
 
@@ -120,6 +132,7 @@ export function AppShell({
     try {
       const supabase = createClient();
       await supabase.auth.signOut();
+      clearAllLocalMasterCache();
       notifyParent('logout');
       setLogoutOpen(false);
       setLogoutSuccessOpen(true);

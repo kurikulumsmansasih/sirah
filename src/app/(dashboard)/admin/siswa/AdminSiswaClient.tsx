@@ -11,11 +11,7 @@ import {
   Power,
   Trash2,
 } from 'lucide-react';
-import {
-  downloadStudentImportTemplate,
-  parseStudentSpreadsheet,
-  type ParsedStudentImportRow,
-} from '@/lib/excel/import-parser';
+import type { ParsedStudentImportRow } from '@/lib/excel/import-parser';
 import { Modal, StatusModal } from '@/components/ui/Modal';
 import { cn } from '@/lib/utils/cn';
 import type { KelasRow, ProfileWithKelas } from '@/types/database';
@@ -121,6 +117,7 @@ export function AdminSiswaClient({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
+      const { parseStudentSpreadsheet } = await import('@/lib/excel/import-parser');
       const rows = await parseStudentSpreadsheet(file);
       setParsedRows(rows);
     } catch {
@@ -462,7 +459,12 @@ export function AdminSiswaClient({
 
           <button
             type="button"
-            onClick={downloadStudentImportTemplate}
+            onClick={async () => {
+              const { downloadStudentImportTemplate } = await import(
+                '@/lib/excel/import-parser'
+              );
+              downloadStudentImportTemplate();
+            }}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
           >
             <Download className="h-3.5 w-3.5" />

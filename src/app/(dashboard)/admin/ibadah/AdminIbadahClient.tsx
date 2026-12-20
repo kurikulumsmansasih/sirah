@@ -1,8 +1,14 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { SlidersHorizontal, Plus, Trash2, Power } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
+import {
+  invalidateLocalMasterCache,
+  MASTER_CACHE_KEYS,
+  setLocalMasterCache,
+} from '@/lib/cache/local-master-cache';
 import { StatusModal } from '@/components/ui/Modal';
 import { cn } from '@/lib/utils/cn';
 import type { IbadahKategori, IbadahMasterRow, JamMulaiField } from '@/types/database';
@@ -13,6 +19,10 @@ interface AdminIbadahClientProps {
 
 export function AdminIbadahClient({ initialItems }: AdminIbadahClientProps) {
   const [items, setItems] = useState<IbadahMasterRow[]>(initialItems);
+
+  useEffect(() => {
+    setLocalMasterCache(MASTER_CACHE_KEYS.ibadahMaster, items);
+  }, [items]);
   const [namaIbadah, setNamaIbadah] = useState('');
   const [kategori, setKategori] = useState<IbadahKategori>('wajib');
   const [poin, setPoin] = useState(10);
@@ -43,7 +53,7 @@ export function AdminIbadahClient({ initialItems }: AdminIbadahClientProps) {
           urutan,
           is_active: true,
         })
-        .select('*')
+        .select(SUPABASE_COLUMNS.ibadahMaster)
         .single();
 
       if (error) throw error;
@@ -51,6 +61,7 @@ export function AdminIbadahClient({ initialItems }: AdminIbadahClientProps) {
       setItems((prev) =>
         [...prev, data as IbadahMasterRow].sort((a, b) => a.urutan - b.urutan)
       );
+      invalidateLocalMasterCache(MASTER_CACHE_KEYS.ibadahMaster);
       setNamaIbadah('');
       setUrutan((prev) => prev + 1);
       setModalState({
@@ -77,10 +88,11 @@ export function AdminIbadahClient({ initialItems }: AdminIbadahClientProps) {
       .from('ibadah_master')
       .update({ is_active: !item.is_active })
       .eq('id', item.id)
-      .select('*')
+      .select(SUPABASE_COLUMNS.ibadahMaster)
       .single();
 
     if (!error && data) {
+      invalidateLocalMasterCache(MASTER_CACHE_KEYS.ibadahMaster);
       setItems((prev) =>
         prev.map((row) => (row.id === item.id ? (data as IbadahMasterRow) : row))
       );

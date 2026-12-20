@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
 import type { AppSettingsRow, IbadahMasterRow } from '@/types/database';
 
 /**
@@ -10,7 +11,7 @@ export const getAppSettings = cache(async (): Promise<AppSettingsRow | null> => 
   const supabase = await createClient();
   const { data } = await supabase
     .from('app_settings')
-    .select('*')
+    .select(SUPABASE_COLUMNS.appSettings)
     .eq('id', 1)
     .maybeSingle();
 
@@ -24,7 +25,7 @@ export const getActiveIbadahMaster = cache(async (): Promise<IbadahMasterRow[]> 
   const supabase = await createClient();
   const { data } = await supabase
     .from('ibadah_master')
-    .select('*')
+    .select(SUPABASE_COLUMNS.ibadahMaster)
     .eq('is_active', true)
     .order('urutan', { ascending: true });
 

@@ -7,7 +7,7 @@ export async function compressImageToWebp(
   options?: { maxBytes?: number; maxDimension?: number }
 ): Promise<{ blob: Blob; fileName: string; mimeType: string }> {
   const maxBytes = options?.maxBytes ?? 300 * 1024;
-  const maxDimension = options?.maxDimension ?? 1280;
+  const maxDimension = options?.maxDimension ?? 1000;
 
   if (!file.type.startsWith('image/')) {
     throw new Error('File harus berupa gambar (JPG, PNG, atau WebP).');
@@ -61,11 +61,16 @@ export async function compressImageToWebp(
     }
   }
 
+  const uniqueSuffix =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+
   if (!resultBlob) {
     if (file.size <= 512 * 1024) {
       return {
         blob: file,
-        fileName: `${Date.now()}.jpg`,
+        fileName: `${Date.now()}-${uniqueSuffix}.jpg`,
         mimeType: file.type || 'image/jpeg',
       };
     }
@@ -74,7 +79,7 @@ export async function compressImageToWebp(
 
   return {
     blob: resultBlob,
-    fileName: `${Date.now()}.webp`,
+    fileName: `${Date.now()}-${uniqueSuffix}.webp`,
     mimeType: resultBlob.type || 'image/webp',
   };
 }

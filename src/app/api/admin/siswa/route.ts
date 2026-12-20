@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient, requireAdminAccess } from '@/lib/supabase/admin';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
 import { buildStudentInternalEmail, getStaffEmailDomain } from '@/lib/auth/domain';
 
 const createUserSchema = z.object({
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
       },
       { onConflict: 'id' }
     )
-    .select('*, kelas:kelas_id(id, nama_kelas, tingkat)')
+    .select(SUPABASE_COLUMNS.profileAdminSiswa)
     .single();
 
   if (profileError) {

@@ -3,12 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { UserCircle, KeyRound, FileDown, Award } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import {
-  buildStudentActivityPdf,
-  buildStudentCertificatePdf,
-  loadLogoAsDataUrl,
-  type StudentReportPayload,
-} from '@/lib/pdf/student-report';
+import type { StudentReportPayload } from '@/lib/pdf/student-report';
 import { StatusModal } from '@/components/ui/Modal';
 import type { ProfileWithKelas } from '@/types/database';
 
@@ -80,6 +75,11 @@ export function ProfilClient({ profile, reportPayload }: ProfilClientProps) {
   const handleDownloadPdf = async (type: 'activity' | 'certificate') => {
     setGeneratingPdf(true);
     try {
+      const {
+        buildStudentActivityPdf,
+        buildStudentCertificatePdf,
+        loadLogoAsDataUrl,
+      } = await import('@/lib/pdf/student-report');
       const logoDataUrl = await loadLogoAsDataUrl();
       const fullPayload: StudentReportPayload = { ...reportPayload, logoDataUrl };
       const safeName = profile.nama_lengkap.replace(/[^a-zA-Z0-9_-]+/g, '_');

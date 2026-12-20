@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   Flame,
@@ -13,21 +14,20 @@ import {
   CheckCircle2,
   Lock,
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-} from 'recharts';
 import { PrayerTimesWidget } from '@/components/prayer/PrayerTimesWidget';
 import { AnnouncementBox } from '@/components/announcements/AnnouncementBox';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import { cn } from '@/lib/utils/cn';
 import type { BadgeItem } from '@/lib/gamification/streak-badges';
 import type { PengumumanRow, PrayerSchedule } from '@/types/database';
+
+const StudentDashboardChart = dynamic(
+  () => import('./StudentDashboardChart').then((mod) => mod.StudentDashboardChart),
+  {
+    ssr: false,
+    loading: () => <div className="h-60 w-full animate-pulse rounded-xl bg-slate-100" />,
+  }
+);
 
 interface IbadahChartPoint {
   id: string;
@@ -196,30 +196,7 @@ export function StudentDashboardClient({
           <h2 className="mb-3 text-sm font-bold text-slate-900 sm:text-base">
             Grafik Keaktifan Per Ibadah
           </h2>
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={ibadahSummaryChart}
-                margin={{ top: 8, right: 8, left: -20, bottom: 20 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis
-                  dataKey="shortName"
-                  tick={{ fontSize: 10, fill: '#475569' }}
-                  interval={0}
-                  angle={-25}
-                  textAnchor="end"
-                  height={54}
-                />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#475569' }} />
-                <Tooltip
-                  formatter={(value) => [`${String(value ?? 0)} kali`, 'Tercatat']}
-                  labelFormatter={(label) => String(label)}
-                />
-                <Bar dataKey="count" fill="#10B981" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <StudentDashboardChart data={ibadahSummaryChart} />
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 lg:col-span-5">

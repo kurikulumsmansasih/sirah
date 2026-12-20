@@ -12,6 +12,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
 import { validatePrayerTimeWindow } from '@/lib/prayer/validation';
 import { StatusModal } from '@/components/ui/Modal';
 import { cn } from '@/lib/utils/cn';
@@ -258,7 +259,7 @@ export function ChecklistClient({
         const { data: upsertedRows, error } = await supabase
           .from('ibadah_logs')
           .upsert(toUpsert, { onConflict: 'user_id,ibadah_id,tanggal' })
-          .select('*');
+          .select(SUPABASE_COLUMNS.ibadahLog);
 
         if (error) {
           throw error;

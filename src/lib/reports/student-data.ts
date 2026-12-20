@@ -10,14 +10,32 @@ import type {
   StudentReportPayload,
 } from '@/lib/pdf/student-report';
 
+type ReportStudent = Pick<
+  ProfileWithKelas,
+  'nama_lengkap' | 'nis_nip' | 'total_poin' | 'kelas'
+>;
+type ReportIbadahMaster = Pick<IbadahMasterRow, 'id' | 'nama_ibadah'>;
+type ReportIbadahLog = Pick<
+  IbadahLogRow,
+  'ibadah_id' | 'tanggal' | 'is_completed' | 'is_udzur' | 'poin_earned'
+>;
+type ReportKultumLog = Pick<
+  KultumLogRow,
+  'tanggal' | 'judul' | 'penceramah' | 'poin_earned'
+>;
+type ReportTadarusLog = Pick<
+  TadarusLogRow,
+  'tanggal' | 'nama_surah' | 'jumlah_halaman' | 'poin_earned'
+>;
+
 export function buildStudentReportPayload(params: {
   schoolName: string;
   tahunHijriah: string;
-  student: ProfileWithKelas;
-  ibadahMaster: IbadahMasterRow[];
-  ibadahLogs: IbadahLogRow[];
-  kultumLogs: KultumLogRow[];
-  tadarusLogs: TadarusLogRow[];
+  student: ReportStudent;
+  ibadahMaster: ReportIbadahMaster[];
+  ibadahLogs: ReportIbadahLog[];
+  kultumLogs: ReportKultumLog[];
+  tadarusLogs: ReportTadarusLog[];
 }): Omit<StudentReportPayload, 'logoDataUrl'> {
   const ibadahNameById = new Map(
     params.ibadahMaster.map((item) => [item.id, item.nama_ibadah])

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Megaphone, Send, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
 import { StatusModal } from '@/components/ui/Modal';
 import { formatTanggalSingkat } from '@/lib/utils/date-wib';
 import type { KelasRow, PengumumanRow, PengumumanTargetRole } from '@/types/database';
@@ -63,7 +64,7 @@ export function AdminPengumumanClient({
           is_active: true,
           created_by: userId,
         })
-        .select('*')
+        .select(SUPABASE_COLUMNS.pengumuman)
         .single();
 
       if (error) throw error;

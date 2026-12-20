@@ -2,12 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { FileSpreadsheet, Search, Download, FileDown } from 'lucide-react';
-import {
-  buildStudentActivityPdf,
-  loadLogoAsDataUrl,
-  type StudentReportPayload,
-} from '@/lib/pdf/student-report';
-import { generateBulkReportsZip } from '@/lib/pdf/bulk-zip';
+import type { StudentReportPayload } from '@/lib/pdf/student-report';
 import { StatusModal } from '@/components/ui/Modal';
 
 interface StudentReportItem {
@@ -59,6 +54,9 @@ export function WaliLaporanClient({
   };
 
   const handleSinglePdf = async (item: StudentReportItem) => {
+    const { buildStudentActivityPdf, loadLogoAsDataUrl } = await import(
+      '@/lib/pdf/student-report'
+    );
     const logoDataUrl = await loadLogoAsDataUrl();
     const doc = buildStudentActivityPdf({ ...item.payload, logoDataUrl });
     const safeName = item.payload.namaLengkap.replace(/[^a-zA-Z0-9_-]+/g, '_');
@@ -71,6 +69,7 @@ export function WaliLaporanClient({
 
     setDownloading(true);
     try {
+      const { generateBulkReportsZip } = await import('@/lib/pdf/bulk-zip');
       const blob = await generateBulkReportsZip(chosen.map((c) => c.payload));
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

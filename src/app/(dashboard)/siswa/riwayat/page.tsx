@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/session';
-import { getTodayWib } from '@/lib/utils/date-wib';
+import { getActiveIbadahMaster, getAppSettings } from '@/lib/supabase/cached-queries';
+import { SUPABASE_COLUMNS } from '@/lib/supabase/columns';
+import { addDaysWib, getTodayWib } from '@/lib/utils/date-wib';
 import { RiwayatClient } from './RiwayatClient';
 import type {
   IbadahLogRow,
@@ -13,45 +15,42 @@ export default async function SiswaRiwayatPage() {
   const { userId } = await requireRole(['siswa']);
   const supabase = await createClient();
   const todayWib = getTodayWib();
+  const settings = await getAppSettings();
+  const ramadhanStart = settings?.tanggal_awal_ramadhan ?? '2027-02-08';
+  const periodStart =
+    ramadhanStart <= todayWib ? ramadhanStart : addDaysWib(todayWib, -60);
 
   const [
-    { data: settings },
-    { data: masterData },
+    masterData,
     { data: ibadahLogs },
     { data: kultumLogs },
     { data: tadarusLogs },
   ] = await Promise.all([
-    supabase
-      .from('app_settings')
-      .select('tanggal_awal_ramadhan, tahun_hijriah')
-      .eq('id', 1)
-      .maybeSingle(),
-    supabase
-      .from('ibadah_master')
-      .select('*')
-      .eq('is_active', true)
-      .order('urutan', { ascending: true }),
+    getActiveIbadahMaster(),
     supabase
       .from('ibadah_logs')
-      .select('*')
+      .select(SUPABASE_COLUMNS.ibadahLog)
       .eq('user_id', userId)
+      .gte('tanggal', periodStart)
       .order('tanggal', { ascending: false }),
     supabase
       .from('kultum_logs')
-      .select('*')
+      .select(SUPABASE_COLUMNS.kultumLog)
       .eq('user_id', userId)
+      .gte('tanggal', periodStart)
       .order('tanggal', { ascending: false }),
     supabase
       .from('tadarus_logs')
-      .select('*')
+      .select(SUPABASE_COLUMNS.tadarusLog)
       .eq('user_id', userId)
+      .gte('tanggal', periodStart)
       .order('tanggal', { ascending: false }),
   ]);
 
   return (
     <RiwayatClient
       todayWib={todayWib}
-      ramadhanStart={settings?.tanggal_awal_ramadhan ?? '2027-02-08'}
+      ramadhanStart={ramadhanStart}
       tahunHijriah={settings?.tahun_hijriah ?? '1448 H'}
       ibadahMaster={(masterData ?? []) as IbadahMasterRow[]}
       ibadahLogs={(ibadahLogs ?? []) as IbadahLogRow[]}
