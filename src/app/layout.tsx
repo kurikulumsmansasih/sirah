@@ -10,10 +10,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: 'SIRAH — Sistem Ibadah Ramadhan dan Amaliyah Harian',
-    template: '%s | SIRAH SMA Negeri 1 Sumberasih',
-  },
+  title: 'SIRAH',
   description:
     'Mencatat Jejak Kebaikan, Membangun Kebiasaan Ramadhan. Buku digital Ramadhan resmi SMA Negeri 1 Sumberasih.',
   applicationName: 'SIRAH',
