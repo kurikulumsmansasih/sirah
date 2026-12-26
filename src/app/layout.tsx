@@ -10,7 +10,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'JURNAL',
+  title: 'SIRAH',
   description:
     'Mencatat Jejak Kebaikan, Membangun Kebiasaan Ramadhan. Buku digital Ramadhan resmi SMA Negeri 1 Sumberasih.',
   applicationName: 'SIRAH',
